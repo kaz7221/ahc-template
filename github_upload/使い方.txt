@@ -1,0 +1,192 @@
+AHC ローカル環境 使い方メモ（pahcer 版）
+（コンテスト中は AI に聞けないので、困ったらこれを見る）
+
+■ フォルダ構成
+C:\Users\<ユーザー名>\ahc\
+├─ new_contest.js       コンテスト準備スクリプト
+├─ 使い方.txt           このメモ
+├─ template\
+│   ├─ pahcer-studio\   pahcer-studio のひな形（コンテストごとにコピーされる）
+│   ├─ optuna\          Optuna 用のひな形（コンテストごとにコピーされる）
+│   └─ main.cpp         （任意）自分のテンプレートを置くと毎回コピーされる
+├─ ahc074\              コンテストごとのフォルダ
+│   ├─ main.cpp
+│   ├─ pahcer_config.toml   pahcer の設定
+│   ├─ pahcer\              実行結果の記録（summary.md など）
+│   ├─ tools\               配布ツール（in\ out\ err\）
+│   ├─ optuna\              パラメータ調整（optimize.py）
+│   └─ pahcer-studio\
+├─ bench.js / bench.cpp   速さの計測用
+└─ stack_test.cpp       再帰対策の確認用
+
+■ 当日の手順
+1. 問題ページの下のほうから「ローカル版」の zip をダウンロード（Windows 用バイナリは不要）
+   Web 版ビジュアライザの URL も控えておく
+2. 問題文で「スコアが大きいほど良い (max) か 小さいほど良い (min) か」と、インタラクティブかを確認
+3. 普通のターミナル（管理者ではない）で:
+     cd $HOME\ahc
+     node new_contest.js ahc075 max $HOME\Downloads\（zip のファイル名）
+   ・インタラクティブなら最後に -i を付ける
+   ・ファイル名は途中まで打って Tab キーで補完できる
+   → フォルダ作成、zip 展開、ツールのビルド、pahcer init、ビルド設定の書き換え、
+     pahcer-studio のコピーまで自動でやる（1〜3分）
+4. CLion で ahc075 フォルダを開いて main.cpp を書く
+5. cd ahc075  →  pahcer run
+6. pahcer-studio は別のターミナルで:
+     cd $HOME\ahc\ahc075\pahcer-studio
+     yarn.cmd start
+   初回は画面で Web 版ビジュアライザの URL を入力する
+
+■ pahcer のよく使うコマンド（コンテストのフォルダで）
+  pahcer run                          全ケース実行
+  pahcer run -c "焼きなまし追加"       コメント付きで実行（あとで見返せる）
+  pahcer run --freeze-best-scores     ベストスコアを更新しない（相対スコアの基準を固定）
+  pahcer list                         過去の実行結果を一覧（最新 10 件）
+  pahcer list -a                      全件
+
+  ケース数や並列数は pahcer_config.toml の [test] で変える
+    start_seed = 0 / end_seed = 100   seed 0〜99（end_seed 自体は含まない）
+    threads = 0                       0 は CPU の物理コア数。PC が重いなら 2 などに
+
+■ 結果の見方
+- Score は実スコア、Relative はローカルのベストを 100 とした相対スコア
+- Accepted はスコアが正のケース数。時間が長くても TLE 扱いにならないので
+  Max Execution Time を自分で確認する
+- tools\out\0000.txt   出力。Web 版ビジュアライザに貼れる（pahcer-studio なら自動で表示）
+- tools\err\0000.txt   自分のデバッグ出力（cerr）
+- pahcer\summary.md    実行のたびに結果が追記される
+- 最初の数ケースだけ遅いのはウイルス対策（McAfee）が新しい a.exe を起動前にスキャンするため。
+  スコアには影響しない（プログラム内の時間計測は main が始まってから）。時間は 2 巡目以降を見る
+  （気になったら: exe を 1 か所に固定して McAfee でそのファイルを除外する / McAfee をやめて
+   Defender に戻し、ahc フォルダごと除外する）
+- 実行時間は AtCoder のジャッジと速さが違うので目安
+
+■ ビルド設定（new_contest.js が自動で書き込む）
+  コンパイラ: WinLibs の UCRT 版 g++（winget で入れたもの。フルパスで指定）
+    %LOCALAPPDATA%\Microsoft\WinGet\Packages\BrechtSanders.WinLibs.POSIX.UCRT_...\mingw64\bin\g++.exe
+  引数: -std=gnu++23 -O2 -DLOCAL_TIME_SCALE=1.2 -static -Wl,--stack,268435456
+        -I C:/Users/<ユーザー名>/CLionProjects/clion_cpp main.cpp
+  並列数: threads = 4
+  - UCRT 版  PATH の先頭にある C:\tools\mingw64 の g++ は exp / log が古い実装で約 6 倍遅い。
+             UCRT 版なら AtCoder とほぼ同じ速さ（2026-12-06 に bench.js で確認）
+  - gnu++23  AtCoder と同じ C++23（ranges::iota などが使える）
+  - LOCAL_TIME_SCALE  手元のときだけ制限時間を伸ばすための値。コードで使うときは、
+             未定義なら 1.0 になるようにしておき、制限時間に掛ける（提出時は 1.0 倍のまま）
+  - -static  別の MinGW の DLL を拾って動かなくなるのを防ぐ（必須。消さない）
+  - --stack  スタックを 256MB に（深い再帰がローカルだけ落ちるのを防ぐ）
+  - -I       ACL (atcoder\) と Boost (boost\) の場所
+             clion_cpp を移動したら、new_contest.js の LIB_DIR と各 pahcer_config.toml を直す
+
+■ 速さの目安（bench.js で測る。AtCoder のコードテストとの比較）
+- 電源につないで、電源モード「最適なパフォーマンス」で測る
+- 「最大のプロセッサの状態」は電源接続時 100%（バッテリー時は 80%）。80% だとブーストが効かず約 2.5 倍遅い
+- 2026-12-06 の計測（電源接続、ほかのアプリは触らず、音楽なし）:
+    1 本ずつ 0.82 倍 / 4 本同時 1.18 倍 / 8 本同時 1.77 倍（AtCoder より何倍時間がかかるか）
+- 裏で音楽アプリを動かしたり本体が熱くなったりすると 3〜4 割遅くなる。
+  改良前後を比べるときは同じ条件で。条件が変わったら基準の版を流し直す
+- threads = 4 / LOCAL_TIME_SCALE = 1.2 にしている。8 本にするなら
+  new_contest.js の THREADS = 8、LOCAL_TIME_SCALE = 1.8 に変える
+  （全体は約 25% 早く終わるが、ぶれと発熱が大きく、テスト中に PC が重くなる）
+- 16 本（論理コア数）は 1 つのコアを 2 本で分け合うので、1 本あたりがかなり遅くなる。おすすめしない
+
+■ 入力を増やす（tools フォルダで）
+  0..999 | Set-Content seeds.txt
+  cargo run -r --bin gen seeds.txt
+  → pahcer_config.toml の end_seed を 1000 にする
+
+■ 困ったとき
+- pahcer / cargo / g++ / node が見つからない → ターミナルを開き直す
+- 「スクリプトの実行が無効」と出る → npm / yarn は npm.cmd / yarn.cmd と .cmd を付けて打つ
+- 'iota' is not a member of 'std::ranges' → ビルド設定が -std=gnu++23 か確認
+- atcoder/... が見つからない → ビルド設定の -I のパスを確認
+- ローカルだけ RE、終了コード -1073741571 → スタック不足。--stack が付いているか確認
+- 全ケース WA → tools\err を見る。出力形式や、main.cpp が空でないか確認
+- pahcer-studio で "Electron failed to install correctly" と出る →
+    cd pahcer-studio
+    node node_modules\electron\install.js
+  （依存関係を変えたあとに yarn.cmd install すると Electron が消えることがある。これで戻る）
+- new_contest.js が途中で失敗した → 作りかけのフォルダを消してからやり直す
+- 固まった → Ctrl+C
+
+■ Optuna でパラメータ調整（任意。方針が固まった終盤に、裏で回す）
+Optuna は pahcer-studio ではなく、CUI の pahcer を自分で何度も呼び出して回す。
+（回している間は、同じフォルダで pahcer run や pahcer-studio の実行をしない）
+
+【流れ】
+  1. main.cpp の「勘で決めた数値」を決める（焼きなましの開始温度、近傍の割合 など）
+        ↓
+  2. その数値を環境変数から受け取るように書き換える（無ければ既定値 = 今の値）
+     → pahcer run で今までどおり動くか確認
+        ↓
+  3. ahcXXX\optuna\optimize.py の「設定」を書く（PARAMS / SCORE_MODE / TIMEOUT_SECONDS）
+        ↓
+  4. cd ahcXXX\optuna  →  uv run optimize.py   （あとは放置。CPU は埋まる）
+        ↓
+  5. 時間切れ or Ctrl+C で止める → 「書き込む値」が表示される
+        ↓
+     一番良い値が範囲の端に張り付いている？ ── はい → 範囲を広げて 3. へ
+        ↓ いいえ
+  6. 表示された値を main.cpp の既定値に書き込む → pahcer run で確認 → 提出
+
+【2. main.cpp の書き方の例】（AHC074 の main.cpp なら 189 行目の 1000.0 と 340 行目の 70）
+  #ifndef LOCAL_TIME_SCALE
+  #define LOCAL_TIME_SCALE 1.0
+  #endif
+  double param(const char* name, double def) {   // 環境変数があればその値、なければ def
+      const char* s = getenv(name);
+      return s ? atof(s) : def;
+  }
+  // main の中で
+  const double T0 = param("AHC_T0", 1000.0);      // 開始温度
+  const int RATIO = (int)param("AHC_RATIO", 70);  // 近傍の割合
+  const double TL = 1950.0 * LOCAL_TIME_SCALE;    // 制限時間（手元だけ 1.2 倍）
+  → 1000.0 を T0、70 を RATIO、1950.0 を TL に置き換える
+  ※ 提出したコードは環境変数が無いので既定値で動き、LOCAL_TIME_SCALE も 1.0 になる
+  ※ 本戦でこのコードをそのまま使うなら、このメモを Gist で公開しておき、
+     main.cpp のその部分に Gist の URL をコメントで書く（自分で書き直せば不要）
+
+【3. optimize.py の設定の例】
+  PARAMS = [
+      ("AHC_T0", "float", 10.0, 100000.0, True, 1000.0),  # 温度は桁で効くので対数スケール
+      ("AHC_RATIO", "int", 10, 90, False, 70),
+  ]
+  並びは (環境変数名, "int" か "float", 最小, 最大, 対数スケールで探すか, 今の値)
+  SCORE_MODE      "absolute"（絶対評価の問題）/ "log" か "relative"（相対評価の問題）
+  TIMEOUT_SECONDS 探す時間（初期値 30 分）
+  ※ スコアを大きくするか小さくするかは pahcer_config.toml から自動で決まる
+
+【4. 実行中の画面の見方】
+  Trial 5 finished with value: ... Best is trial 3 ...   … 1 回の試行が終わった
+  Trial 7: 12 ケースで打ち切り                            … 見込みがないので途中でやめた
+  最初の試行（Trial 0）は「今の値」で、比較の基準になる
+
+【コツと注意】
+- 変数 2 つなら 30〜50 試行で十分。制限時間いっぱい回す解法なら 1 試行は最大 1 分ほど
+- 範囲は広めでよい。端に張り付いたら広げてやり直す
+- ビルドは最初の 1 回だけ。main.cpp を書き換えたら一度止めてやり直す
+- Ctrl+C で止めても、それまでで一番良い値が表示される。全試行の記録は optuna\optuna_log.csv
+- 並列数とケース数は pahcer_config.toml の threads / end_seed がそのまま使われる
+- uv の準備（1 回だけ、済み）: winget install --id=astral-sh.uv -e
+
+■ 本戦（HTTF 2027 本戦 12/12）のチェックリスト
+前日まで:
+- スクリプト類（new_contest.js, bench.js, bench.cpp, 使い方.txt, optuna の optimize.py と pyproject.toml）を
+  Gist などで公開しておく
+- Optuna を使うつもりなら、uv を入れて ahc074\optuna で一度 uv run optimize.py を動かしておく
+  （初回は Python や部品のダウンロードがあるので、当日にやらない）
+- 過去の本戦の問題で一度通し練習（new_contest.js → pahcer run → pahcer-studio）
+- Windows Update を済ませて再起動しておく（当日に勝手に再起動されないように）
+- 電源アダプターをかばんに入れる
+当日:
+- 電源アダプターをつなぐ（バッテリーだと CPU が 80% に制限されて約 2.5 倍遅い）
+- 電源モード「最適なパフォーマンス」を確認
+- 普通のターミナル（管理者ではない）を使う
+- 音楽などは PC で流さない（裏のアプリで 3〜4 割遅くなる）
+- Claude などの生成 AI チャットは閉じておく（Copilot / JetBrains の補完は OK）
+- 開始したら: ローカル版 zip と Web 版ビジュアライザの URL を控える
+    → cd $HOME\ahc → node new_contest.js <名前> <max|min> <zip>
+
+■ 生成 AI ルール（短期 AHC / 本戦も基本同じ）
+- OK: Copilot / JetBrains AI のコード補完と Next Edit Suggestions、指定プロンプトでの問題文の翻訳
+- NG: チャットやエージェント（Junie など）での相談、デバッグ、コード生成
+- このスクリプトやメモは提出コードに入らないが、念のためコンテスト前に公開しておくと安心
