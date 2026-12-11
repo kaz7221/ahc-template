@@ -266,7 +266,7 @@ function main() {
   const tmplCpp = path.join(TEMPLATE_DIR, "main.cpp");
   if (fs.existsSync(tmplCpp)) {
     fs.copyFileSync(tmplCpp, mainCpp);
-    console.log("  template\\main.cpp をコピーしました");
+    console.log("  template\\main.cpp をコピーしました (焼きなまし・ビームサーチの両方入り。main() の USE_BEAM_SEARCH で切り替え)");
   } else {
     fs.writeFileSync(mainCpp, "");
     console.log("  空の main.cpp を作りました");
@@ -308,15 +308,21 @@ function main() {
   copyStudio(TEMPLATE_STUDIO, path.join(dest, "pahcer-studio"));
 
   // 終わり
-  console.log(`\n準備できました: ${dest}`);
-  console.log("次にやること:");
+  const studioDir = path.join(dest, "pahcer-studio");
+  const bar = "=".repeat(64);
+  console.log(`\n${bar}`);
+  console.log(`準備できました: ${dest}`);
+  console.log(bar);
   let n = 1;
   if (!zipArg) {
-    console.log(`  ${n++}. 配布ツール (ローカル版) の zip を ${name}\\tools に展開して、tools で cargo build --release`);
+    console.log(`\n${n++}. 配布ツール (ローカル版) の zip を ${name}\\tools に展開して、tools で cargo build --release`);
   }
-  console.log(`  ${n++}. main.cpp を書く (CLion で ${name} フォルダを開く)`);
-  console.log(`  ${n++}. cd ${name}  →  pahcer run`);
-  console.log(`  ${n++}. pahcer-studio: cd ${name}\\pahcer-studio  →  yarn.cmd start`);
+  console.log(`\n${n++}. 別のターミナルで pahcer-studio を起動する (次の 1 行をコピーして貼る):`);
+  console.log(`\n    cd "${studioDir}"; yarn.cmd start\n`);
+  console.log(`   初回は画面で Web 版ビジュアライザの URL を入力する`);
+  console.log(`\n${n++}. CLion で ${name} フォルダを開いて main.cpp を書く`);
+  console.log(`   TIME_LIMIT を問題の実行時間制限より 0.1 秒ほど短くする`);
+  console.log(`\n${n++}. テストは pahcer-studio の画面から実行する`);
 }
 
 main();

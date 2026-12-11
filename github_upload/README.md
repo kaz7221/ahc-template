@@ -9,7 +9,7 @@ HACK TO THE FUTURE 2027 本戦 (2026-12-12) の前に、生成 AI (Claude) の�
 | ファイル | 内容 |
 |---|---|
 | `new_contest.js` | コンテスト用フォルダを 1 コマンドで準備する (配布ツールの展開とビルド、`pahcer init`、ビルド設定の書き換え、pahcer-studio と Optuna のコピー) |
-| `template/main.cpp` | 解答のテンプレート (タイマー、乱数、デバッグ出力、Optuna 用パラメータ、焼きなましの骨組み) |
+| `template/main.cpp` | 解答のテンプレート (タイマー、乱数、デバッグ出力、Optuna 用パラメータ、焼きなましとビームサーチの骨組み。`main()` の `USE_BEAM_SEARCH` で切り替え。ビームサーチは候補を評価して上位だけ残す形、ハッシュでの重複除去、手順の復元) |
 | `template/optuna/` | Optuna でパラメータを調整するスクリプト (pahcer の optuna-sample を Windows 対応に改変) |
 | `bench.js` / `bench.cpp` | 手元と AtCoder (コードテスト) の実行速度を比べるベンチマーク |
 | `stack_test.cpp` | スタック拡張 (深い再帰対策) が効いているかの確認用 |

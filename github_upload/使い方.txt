@@ -1,26 +1,21 @@
-AHC ローカル環境 使い方メモ（pahcer 版）
+AHC ローカル環境 使い方メモ
 （コンテスト中は AI に聞けないので、困ったらこれを見る）
+公開先: https://github.com/kaz7221/ahc-template
 
 ■ フォルダ構成
 C:\Users\<ユーザー名>\ahc\
 ├─ new_contest.js       コンテスト準備スクリプト
 ├─ 使い方.txt           このメモ
-├─ template\
-│   ├─ pahcer-studio\   pahcer-studio のひな形（コンテストごとにコピーされる）
-│   ├─ optuna\          Optuna 用のひな形（コンテストごとにコピーされる）
-│   └─ main.cpp         （任意）自分のテンプレートを置くと毎回コピーされる
-├─ ahc074\              コンテストごとのフォルダ
-│   ├─ main.cpp
-│   ├─ pahcer_config.toml   pahcer の設定
-│   ├─ pahcer\              実行結果の記録（summary.md など）
-│   ├─ tools\               配布ツール（in\ out\ err\）
-│   ├─ optuna\              パラメータ調整（optimize.py）
-│   └─ pahcer-studio\
-├─ bench.js / bench.cpp   速さの計測用
-└─ stack_test.cpp       再帰対策の確認用
+├─ template\            コンテストごとにコピーされるひな形（main.cpp / optuna / pahcer-studio）
+└─ ahc074\              コンテストごとのフォルダ
+    ├─ main.cpp
+    ├─ pahcer_config.toml   テストの設定（並列数・ビルド方法）
+    ├─ tools\               配布ツール（in\ 入力 / out\ 出力 / err\ デバッグ出力）
+    ├─ optuna\              パラメータ調整（任意）
+    └─ pahcer-studio\       テスト実行・分析・ビジュアライザ
 
 ■ 当日の手順
-1. 問題ページの下のほうから「ローカル版」の zip をダウンロード（Windows 用バイナリは不要）
+1. 問題ページの一番下から「ローカル版」の zip をダウンロード（Windows 用バイナリは不要）
    Web 版ビジュアライザの URL も控えておく
 2. 問題文で「スコアが大きいほど良い (max) か 小さいほど良い (min) か」と、インタラクティブかを確認
 3. 普通のターミナル（管理者ではない）で:
@@ -28,97 +23,85 @@ C:\Users\<ユーザー名>\ahc\
      node new_contest.js ahc075 max $HOME\Downloads\（zip のファイル名）
    ・インタラクティブなら最後に -i を付ける
    ・ファイル名は途中まで打って Tab キーで補完できる
-   → フォルダ作成、zip 展開、ツールのビルド、pahcer init、ビルド設定の書き換え、
-     pahcer-studio のコピーまで自動でやる（1〜3分）
-4. CLion で ahc075 フォルダを開いて main.cpp を書く
-5. cd ahc075  →  pahcer run
-6. pahcer-studio は別のターミナルで:
+   → フォルダ作成、zip 展開、ツールのビルド、設定、pahcer-studio のコピーまで自動（1〜3 分）
+4. 別のターミナルで pahcer-studio を起動（コンテスト中は開きっぱなしでよい）
      cd $HOME\ahc\ahc075\pahcer-studio
      yarn.cmd start
    初回は画面で Web 版ビジュアライザの URL を入力する
+5. CLion で ahc075 フォルダを開いて main.cpp（テンプレート）を書く
+   ・TIME_LIMIT を問題の実行時間制限より 0.1 秒ほど短く直す（例: 3 秒なら 2.9）
+6. テストは pahcer-studio の画面から実行する
+   ・コメント欄に変更内容を書いておくと、履歴や分析で比べやすい
+   ・ビルドエラーなどは、その実行のエラーメッセージに出る
+7. 提出するときは、main.cpp の先頭の「公開先」の URL の行を消さない
 
-■ pahcer のよく使うコマンド（コンテストのフォルダで）
-  pahcer run                          全ケース実行
-  pahcer run -c "焼きなまし追加"       コメント付きで実行（あとで見返せる）
-  pahcer run --freeze-best-scores     ベストスコアを更新しない（相対スコアの基準を固定）
-  pahcer list                         過去の実行結果を一覧（最新 10 件）
-  pahcer list -a                      全件
+■ pahcer-studio で見るところ
+- ビジュアライザは上に「▼ 使い方」の説明が開いているので、閉じると下に絵が出る。Seed でケースを切り替え
+- dbg(...) の出力は tools\err\0000.txt などに出る（手元だけ。提出時は出ない）
+- 時間が長くても TLE 扱いにはならないので、最大実行時間は自分で確認する
+- 最初の数ケースだけ遅いのは、ウイルス対策（McAfee）が新しい a.exe を起動前にスキャンするため。
+  スコアには影響しない。実行時間は 2 巡目以降のケースを見る
+- 改良前後は同じ条件（音楽なし、本体が熱くない）で比べる。条件が変わったら基準の版を流し直す
 
-  ケース数や並列数は pahcer_config.toml の [test] で変える
-    start_seed = 0 / end_seed = 100   seed 0〜99（end_seed 自体は含まない）
-    threads = 0                       0 は CPU の物理コア数。PC が重いなら 2 などに
+■ テンプレート（main.cpp。焼きなまし・ビームサーチの両方入り）
+- main() の USE_BEAM_SEARCH で切り替える（false: 焼きなまし / true: ビームサーチ）
+  使わない方の関数は消さなくてよい（呼ばれないだけ）。書き換えるのは ★ の付いたところ
+- TIME_LIMIT        制限時間（秒）。手元では自動で 1.2 倍になる
+- timer.elapsed()   プログラム開始からの経過秒
+- rng.next_int(n)   [0, n) の乱数、rng.next_int(l, r) は [l, r]、rng.next_double() は [0, 1)
+                    シードは固定（毎回同じ結果になる。提出もそのままでよい）
+- dbg(a, b, ...)    手元だけ変数名と値を表示（tools\err に出る）
+- param("AHC_T0", 100.0)  Optuna 用。環境変数があればその値、なければ既定値（提出時は既定値）
+- 実数は double を使う（float にしても速くならず、精度が落ちるだけ）
+- State には、焼きなまし用（score）とビームサーチ用（eval / hash / id）の両方が入っている。使わない方は放っておいてよい
 
-■ 結果の見方
-- Score は実スコア、Relative はローカルのベストを 100 とした相対スコア
-- Accepted はスコアが正のケース数。時間が長くても TLE 扱いにならないので
-  Max Execution Time を自分で確認する
-- tools\out\0000.txt   出力。Web 版ビジュアライザに貼れる（pahcer-studio なら自動で表示）
-- tools\err\0000.txt   自分のデバッグ出力（cerr）
-- pahcer\summary.md    実行のたびに結果が追記される
-- 最初の数ケースだけ遅いのはウイルス対策（McAfee）が新しい a.exe を起動前にスキャンするため。
-  スコアには影響しない（プログラム内の時間計測は main が始まってから）。時間は 2 巡目以降を見る
-  （気になったら: exe を 1 か所に固定して McAfee でそのファイルを除外する / McAfee をやめて
-   Defender に戻し、ahc フォルダごと除外する）
-- 実行時間は AtCoder のジャッジと速さが違うので目安
+【焼きなまし（annealing）】
+- State の init()（初期解。ルール上正しい答えにしておく）と、
+  annealing() の「近傍を選ぶ」「差分を計算」「適用」の 3 か所を埋める
+- スコアは大きいほど良い前提（最小化の問題は符号を反転して持つ）
+- 出力は output(const State&) に書く
 
-■ ビルド設定（new_contest.js が自動で書き込む）
-  コンパイラ: WinLibs の UCRT 版 g++（winget で入れたもの。フルパスで指定）
-    %LOCALAPPDATA%\Microsoft\WinGet\Packages\BrechtSanders.WinLibs.POSIX.UCRT_...\mingw64\bin\g++.exe
-  引数: -std=gnu++23 -O2 -DLOCAL_TIME_SCALE=1.2 -static -Wl,--stack,268435456
-        -I C:/Users/<ユーザー名>/CLionProjects/clion_cpp main.cpp
-  並列数: threads = 4
-  - UCRT 版  PATH の先頭にある C:\tools\mingw64 の g++ は exp / log が古い実装で約 6 倍遅い。
-             UCRT 版なら AtCoder とほぼ同じ速さ（2026-12-06 に bench.js で確認）
-  - gnu++23  AtCoder と同じ C++23（ranges::iota などが使える）
-  - LOCAL_TIME_SCALE  手元のときだけ制限時間を伸ばすための値。コードで使うときは、
-             未定義なら 1.0 になるようにしておき、制限時間に掛ける（提出時は 1.0 倍のまま）
-  - -static  別の MinGW の DLL を拾って動かなくなるのを防ぐ（必須。消さない）
-  - --stack  スタックを 256MB に（深い再帰がローカルだけ落ちるのを防ぐ）
-  - -I       ACL (atcoder\) と Boost (boost\) の場所
-             clion_cpp を移動したら、new_contest.js の LIB_DIR と各 pahcer_config.toml を直す
+【ビームサーチ（beam_search）】
+- 外に持つのは「入力」と「State（状態）」だけ。ほかは beam_search() の中で完結している
+- 書き換えるのは ★ の付いたところ:
+    State           ビームに入れる状態（今いる場所、操作回数など）。候補ごとにコピーするので小さく
+                    （個数が決まっているなら vector より array。出力する操作の記録は持たない）
+    MAX_TURN        何ターン進めるか（入力で決まるなら beam_search() の中で書く。グローバルだと 0 になる）
+    Option          1 ターンの選択肢（小さく持つ。座標ではなく「どれを選んだか」の番号を持つ）
+    list_options    状態から選べる選択肢を全部入れる（ルール違反になるものも入れてよい）
+    step            選択肢を実行して状態を書き換える。ops が nullptr でなければ出力する操作を書き足す。
+                    ルール違反なら false（その候補は捨てられる）
+    evaluate        評価値（小さいほど良い）とハッシュ（同じ状態をまとめる。0 ならまとめない）
+                    ハッシュは、その先の動きが同じになる状態に同じ値を付ける（順番だけ違うなら並べ替えてから）
+    final_cost      最後に一番良い状態を選ぶ基準（ペナルティを除いた本当のコストなど）
+- 選ばれた手順は、最後に step をもう一度実行して出力する行（vector<string>）に書き出される。
+  なので step は「同じ状態・同じ選択肢なら毎回同じ結果」になるように書く（乱数を使わない）
+- 出力は output(const vector<string>&)。最初に出すもの（初期配置など）があれば、その前に出す
+- ビーム幅は param("AHC_BEAM_WIDTH", 1000)。時間切れで打ち切られると途中までの答えになるので、
+  tools\err の dbg で turn が MAX_TURN まで行っているか、「時間切れ」が出ていないかを確認する
+- 進め方: まず一番簡単な選択肢 1 つだけで動かし、全ケースでルール違反がないのを確かめてから 1 種類ずつ足す
 
-■ 速さの目安（bench.js で測る。AtCoder のコードテストとの比較）
-- 電源につないで、電源モード「最適なパフォーマンス」で測る
-- 「最大のプロセッサの状態」は電源接続時 100%（バッテリー時は 80%）。80% だとブーストが効かず約 2.5 倍遅い
-- 2026-12-06 の計測（電源接続、ほかのアプリは触らず、音楽なし）:
-    1 本ずつ 0.82 倍 / 4 本同時 1.18 倍 / 8 本同時 1.77 倍（AtCoder より何倍時間がかかるか）
-- 裏で音楽アプリを動かしたり本体が熱くなったりすると 3〜4 割遅くなる。
-  改良前後を比べるときは同じ条件で。条件が変わったら基準の版を流し直す
-- threads = 4 / LOCAL_TIME_SCALE = 1.2 にしている。8 本にするなら
-  new_contest.js の THREADS = 8、LOCAL_TIME_SCALE = 1.8 に変える
-  （全体は約 25% 早く終わるが、ぶれと発熱が大きく、テスト中に PC が重くなる）
-- 16 本（論理コア数）は 1 つのコアを 2 本で分け合うので、1 本あたりがかなり遅くなる。おすすめしない
-
-■ 入力を増やす（tools フォルダで）
+■ 入力を増やす（例: 1000 ケースにする）
+  cd $HOME\ahc\ahcXXX\tools
   0..999 | Set-Content seeds.txt
   cargo run -r --bin gen seeds.txt
-  → pahcer_config.toml の end_seed を 1000 にする
-
-■ 困ったとき
-- pahcer / cargo / g++ / node が見つからない → ターミナルを開き直す
-- 「スクリプトの実行が無効」と出る → npm / yarn は npm.cmd / yarn.cmd と .cmd を付けて打つ
-- 'iota' is not a member of 'std::ranges' → ビルド設定が -std=gnu++23 か確認
-- atcoder/... が見つからない → ビルド設定の -I のパスを確認
-- ローカルだけ RE、終了コード -1073741571 → スタック不足。--stack が付いているか確認
-- 全ケース WA → tools\err を見る。出力形式や、main.cpp が空でないか確認
-- pahcer-studio で "Electron failed to install correctly" と出る →
-    cd pahcer-studio
-    node node_modules\electron\install.js
-  （依存関係を変えたあとに yarn.cmd install すると Electron が消えることがある。これで戻る）
-- new_contest.js が途中で失敗した → 作りかけのフォルダを消してからやり直す
-- 固まった → Ctrl+C
+  → tools\in に 0000.txt〜0999.txt ができる（今ある 0000〜0099 は同じ内容で上書きされるだけ）
+  → pahcer-studio の実行画面で「テストケース数」を 1000 にする（「開始シード」は 0）
+  ・1000 ケースは 100 ケースの 10 倍かかる（制限時間いっぱい回す解法だと 1 回 10 分ほど）。
+    ふだんは 100〜200 ケース、大事な比較のときだけ 1000 ケース
+  ・gen のオプション（入力の大きさを固定するなど）は cargo run -r --bin gen -- --help で確認
 
 ■ Optuna でパラメータ調整（任意。方針が固まった終盤に、裏で回す）
-Optuna は pahcer-studio ではなく、CUI の pahcer を自分で何度も呼び出して回す。
-（回している間は、同じフォルダで pahcer run や pahcer-studio の実行をしない）
+Optuna は裏で CLI の pahcer を何度も呼び出して回す。
+回している間は、pahcer-studio からテストを実行しない（a.exe や結果が混ざる）。コードを書くのは OK。
 
 【流れ】
-  1. main.cpp の「勘で決めた数値」を決める（焼きなましの開始温度、近傍の割合 など）
+  1. main.cpp の「勘で決めた数値」を決める（焼きなましの温度、近傍の割合 など）
         ↓
-  2. その数値を環境変数から受け取るように書き換える（無ければ既定値 = 今の値）
-     → pahcer run で今までどおり動くか確認
+  2. その数値を param("AHC_名前", 今の値) で読むようにする（書き方は下の【2.】。テンプレートの温度は最初からそうなっている）
+     → pahcer-studio で今までどおり動くか確認
         ↓
-  3. ahcXXX\optuna\optimize.py の「設定」を書く（PARAMS / SCORE_MODE / TIMEOUT_SECONDS）
+  3. ahcXXX\optuna\optimize.py の「設定」を書く
         ↓
   4. cd ahcXXX\optuna  →  uv run optimize.py   （あとは放置。CPU は埋まる）
         ↓
@@ -126,67 +109,124 @@ Optuna は pahcer-studio ではなく、CUI の pahcer を自分で何度も呼�
         ↓
      一番良い値が範囲の端に張り付いている？ ── はい → 範囲を広げて 3. へ
         ↓ いいえ
-  6. 表示された値を main.cpp の既定値に書き込む → pahcer run で確認 → 提出
+  6. 表示された値を param(...) の既定値に書き込む → pahcer-studio で確認 → 提出
 
-【2. main.cpp の書き方の例】（AHC074 の main.cpp なら 189 行目の 1000.0 と 340 行目の 70）
-  #ifndef LOCAL_TIME_SCALE
-  #define LOCAL_TIME_SCALE 1.0
-  #endif
-  double param(const char* name, double def) {   // 環境変数があればその値、なければ def
-      const char* s = getenv(name);
-      return s ? atof(s) : def;
-  }
-  // main の中で
-  const double T0 = param("AHC_T0", 1000.0);      // 開始温度
-  const int RATIO = (int)param("AHC_RATIO", 70);  // 近傍の割合
-  const double TL = 1950.0 * LOCAL_TIME_SCALE;    // 制限時間（手元だけ 1.2 倍）
-  → 1000.0 を T0、70 を RATIO、1950.0 を TL に置き換える
-  ※ 提出したコードは環境変数が無いので既定値で動き、LOCAL_TIME_SCALE も 1.0 になる
-  ※ 本戦でこのコードをそのまま使うなら、このメモを Gist で公開しておき、
-     main.cpp のその部分に Gist の URL をコメントで書く（自分で書き直せば不要）
+【2. 調整する変数の書き方】
+  関数の最初で 1 回だけ読んで、const の変数に入れる。
+  ビームサーチなら beam_search() の「パラメータ」のところに書く（中のラムダからそのまま使える）。
+      const double PEN_OUT = param("AHC_PEN_OUT", 30.0);   // 小数
+      const int VAR_SIZE = (int)param("AHC_VAR_SIZE", 40); // 整数は (int) を付ける
+  ・名前は AHC_ で始める。optimize.py の PARAMS の名前と 1 文字でも違うと、Optuna が値を変えても効かない
+    （全部の試行が同じスコアになったら、まず名前の打ち間違いを疑う）
+  ・2 つ目の引数（既定値）は「今いちばん良いと思う値」にして、PARAMS の最後の値（今の値）とそろえる
+  ・提出したコードでは環境変数がないので、既定値が使われる。終わったら既定値を書き換えるのを忘れない
+  ・param(...) をループの中で毎回呼ばない（環境変数を読むのは遅い）
+  ・入力（N など）で決まる値は、入力を読んだ後に計算する（グローバルに書くと、入力を読む前に計算されて 0 になる）
+  ・ビーム幅は Optuna で調整しない（時間内なら大きいほど良い）。探すときだけ小さくする
+    → 下の【ビームサーチで回すときの手順】
 
 【3. optimize.py の設定の例】
   PARAMS = [
-      ("AHC_T0", "float", 10.0, 100000.0, True, 1000.0),  # 温度は桁で効くので対数スケール
-      ("AHC_RATIO", "int", 10, 90, False, 70),
+      ("AHC_T0", "float", 1.0, 10000.0, True, 100.0),   # 温度は桁で効くので対数スケール
+      ("AHC_T1", "float", 0.01, 100.0, True, 1.0),
   ]
   並びは (環境変数名, "int" か "float", 最小, 最大, 対数スケールで探すか, 今の値)
   SCORE_MODE      "absolute"（絶対評価の問題）/ "log" か "relative"（相対評価の問題）
-  TIMEOUT_SECONDS 探す時間（初期値 30 分）
-  ※ スコアを大きくするか小さくするかは pahcer_config.toml から自動で決まる
+  TIMEOUT_SECONDS 探す時間（秒）。初期値 30 * 60 = 30 分。1 時間なら 60 * 60、寝ている間に回すなら 120 * 60 など
+  N_TRIALS        回数で止めたいときに数字を入れる（例: 100）。入れると TIMEOUT_SECONDS は使われない。None なら時間で止まる
+  ※ 途中でも Ctrl+C で止められる（それまでで一番良い値が表示される）
+  ※ 大きくするか小さくするかは pahcer_config.toml から自動で決まる
+  ※ ケース数は pahcer_config.toml の end_seed（初期値 100）がそのまま使われる
 
-【4. 実行中の画面の見方】
+【実行中の画面】
   Trial 5 finished with value: ... Best is trial 3 ...   … 1 回の試行が終わった
   Trial 7: 12 ケースで打ち切り                            … 見込みがないので途中でやめた
   最初の試行（Trial 0）は「今の値」で、比較の基準になる
+  ※ 「Trial N finished with value: ... and parameters: {...}」の parameters は、その試行 N で試した値。
+     一番良い値ではない（一番良いのは「Best is trial M」の M 番）。書き込む値は、止めたときに最後に出る
+     「解答プログラムの既定値に書き込む値」から写す
+  ※ 止めるときはウィンドウを閉じずに Ctrl+C（閉じると「書き込む値」も optuna_log.csv も出ない）
 
-【コツと注意】
+【コツ】
 - 変数 2 つなら 30〜50 試行で十分。制限時間いっぱい回す解法なら 1 試行は最大 1 分ほど
-- 範囲は広めでよい。端に張り付いたら広げてやり直す
-- ビルドは最初の 1 回だけ。main.cpp を書き換えたら一度止めてやり直す
-- Ctrl+C で止めても、それまでで一番良い値が表示される。全試行の記録は optuna\optuna_log.csv
-- 並列数とケース数は pahcer_config.toml の threads / end_seed がそのまま使われる
-- uv の準備（1 回だけ、済み）: winget install --id=astral-sh.uv -e
+- ビルドは最初の 1 回だけ。main.cpp を書き換えて反映したいときは一度止めてやり直す
+- 全試行の記録は optuna\optuna_log.csv
+
+【ビームサーチで回すときの手順（AHC073 で使った流れ）】
+  0. 準備の確認
+     ・optimize.py の PARAMS の名前と最後の値（今の値）が、main.cpp の param(...) の名前・既定値と同じか
+     ・探す間のビーム幅を決める（下の「探すときのビーム幅」）
+  1. pahcer-studio で一度動かして、今までどおり動くか確かめる。ここから先は pahcer-studio でテストを実行しない
+  2. 新しい PowerShell で
+        cd $HOME\ahc\ahcXXX\optuna
+        uv run optimize.py
+     （環境変数で幅を渡すときは、uv run の前に  $env:AHC_BEAM_WIDTH = 1000  と打つ）
+  3. 回っている間に見るところ
+     ・Trial 0              今の値での結果。比べる基準になる
+     ・Best is trial N      今までで一番良い試行の番号。これが変わっていけば、うまく探せている
+     ・○○ ケースで打ち切り  見込みがないので途中でやめた試行（正常）
+     ・全部の試行が同じ値   名前の打ち間違いで値が効いていない → 止めて param と PARAMS を見比べる
+  4. 止めて書き込む（時間切れ or Ctrl+C で「書き込む値」が出る）
+     ・範囲の端に張り付いていたら（例: 10.0 ちょうど）、範囲を広げてもう一度回す
+     ・端でなければ、その値を main.cpp の param(...) の既定値に書き込み、PARAMS の最後の値もそろえる
+  5. 本番の幅に戻して確かめ、提出
+     ・ビーム幅を本番の値に戻す（数字を書き換えたとき）／Optuna を回したウィンドウを閉じる（環境変数のとき）
+     ・pahcer-studio で全ケース実行して、次の 3 つを確かめる
+         - 平均スコアが Trial 0 より上がっているか
+         - 最大実行時間が 1.75 秒くらいまでか（手元の 4 並列は AtCoder の約 1.18 倍 → AtCoder で約 1.5 秒）
+         - tools\err に「時間切れ」が出ていないか（出ていたら途中で打ち切られていて、そのケースはほぼ 0 点）
+     ・大丈夫なら提出
+
+  探すときのビーム幅
+  ・提出は大きい幅（時間内でいちばん大きく）。Optuna で探す間だけ小さくする
+  ・理由: 1 試行の時間は幅にほぼ比例する。Optuna は最初の 10 回ほどを適当に試してから絞り込むので、
+    変数 3 つなら 50〜100 回は試したい（目安: 幅 7000 だと 1 試行 約 1 分 → 30 分で約 30 回。幅 1000 なら 100 回以上）
+  ・小さい幅でも、良い値の傾向はほぼ同じ（AHC073 では幅 1000 と 4000 で 1 位の値が同じだった）。
+    ただし細かい順位はずれるので、最後に大きい幅で確かめる。時間があれば幅 3000 くらいでもう一度短く回す
+  ・時間がある練習なら、大きい幅のまま TIMEOUT_SECONDS を長くして（寝ている間など）回すのもあり
+  ・幅の渡し方は 2 通り
+      A. main.cpp の数字を書き換える
+         … 分かりやすいが、戻し忘れると小さい幅のまま提出してしまう
+      B. main.cpp を param("AHC_BEAM_WIDTH", 本番の幅) にしておき、Optuna のウィンドウで $env:AHC_BEAM_WIDTH = 1000
+         … コードを変えないので戻し忘れがない（pahcer-studio と AtCoder は本番の幅で動く）
+
+■ 困ったとき
+- cargo / g++ / node / uv が見つからない → ターミナルを開き直す
+- 「スクリプトの実行が無効」と出る → yarn / npm は yarn.cmd / npm.cmd と .cmd を付けて打つ
+- 'iota' is not a member of 'std::ranges' → pahcer_config.toml のビルド設定が -std=gnu++23 か確認
+- atcoder/... が見つからない → ビルド設定の -I のパス（CLionProjects\clion_cpp）を確認
+- 手元だけ RE、終了コード -1073741571 → スタック不足。ビルド設定に --stack があるか確認
+- 全ケース 0 点 → tools\err を見る。出力形式や、main.cpp がテンプレートのままでないか確認
+- pahcer-studio で "Electron failed to install correctly" と出る →
+    cd pahcer-studio
+    node node_modules\electron\install.js
+- pahcer-studio が固まった → ウィンドウを閉じて yarn.cmd start し直す
+- new_contest.js が途中で失敗した → 作りかけのフォルダを消してからやり直す
+- 急に遅い → 電源アダプターがつながっているか確認（バッテリーだと CPU が 80% に制限されて約 2.5 倍遅い）
+
+■ ビルド設定と速さ（ふだんは触らない。new_contest.js が自動で書き込む）
+- コンパイラ: WinLibs の UCRT 版 g++（フルパスで指定）
+  （PATH の先頭の C:\tools\mingw64 の g++ は exp などが約 6 倍遅いので使わない）
+- 引数: -std=gnu++23 -O2 -DLOCAL_TIME_SCALE=1.2 -static -Wl,--stack,268435456 -I（ACL と Boost）
+  -static は消さない（別の MinGW の DLL を拾って動かなくなる）
+- 並列数 4、手元の制限時間 1.2 倍（4 並列で AtCoder とほぼ同じ速さ。2026-12-06 に bench.js で計測）
+  8 並列にするなら new_contest.js の THREADS = 8、LOCAL_TIME_SCALE = 1.8
+- clion_cpp を移動したら、new_contest.js の LIB_DIR と各 pahcer_config.toml の -I を直す
 
 ■ 本戦（HTTF 2027 本戦 12/12）のチェックリスト
 前日まで:
-- スクリプト類（new_contest.js, bench.js, bench.cpp, 使い方.txt, optuna の optimize.py と pyproject.toml）を
-  Gist などで公開しておく
-- Optuna を使うつもりなら、uv を入れて ahc074\optuna で一度 uv run optimize.py を動かしておく
-  （初回は Python や部品のダウンロードがあるので、当日にやらない）
-- 過去の本戦の問題で一度通し練習（new_contest.js → pahcer run → pahcer-studio）
+- GitHub（上の公開先）に公開済み。スクリプトやテンプレートを AI と直したら更新する
+- 過去の問題で一度通し練習（new_contest.js → pahcer-studio）
 - Windows Update を済ませて再起動しておく（当日に勝手に再起動されないように）
 - 電源アダプターをかばんに入れる
 当日:
-- 電源アダプターをつなぐ（バッテリーだと CPU が 80% に制限されて約 2.5 倍遅い）
-- 電源モード「最適なパフォーマンス」を確認
+- 電源アダプターをつなぐ。電源モード「最適なパフォーマンス」を確認
 - 普通のターミナル（管理者ではない）を使う
 - 音楽などは PC で流さない（裏のアプリで 3〜4 割遅くなる）
 - Claude などの生成 AI チャットは閉じておく（Copilot / JetBrains の補完は OK）
-- 開始したら: ローカル版 zip と Web 版ビジュアライザの URL を控える
-    → cd $HOME\ahc → node new_contest.js <名前> <max|min> <zip>
+- 集中モード（通知オフ）にする
 
 ■ 生成 AI ルール（短期 AHC / 本戦も基本同じ）
 - OK: Copilot / JetBrains AI のコード補完と Next Edit Suggestions、指定プロンプトでの問題文の翻訳
 - NG: チャットやエージェント（Junie など）での相談、デバッグ、コード生成
-- このスクリプトやメモは提出コードに入らないが、念のためコンテスト前に公開しておくと安心
+- コンテスト前に AI と作ったコード（テンプレートなど）は公開済み。提出コードには公開先の URL を残す
